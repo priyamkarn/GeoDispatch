@@ -2,12 +2,26 @@ import express from 'express';
 import { Booking } from '../model/booking.js';
 import { Payment } from '../model/payment.js';
 import { sendMessage } from '../services/kafka.js';
-import { getNearbyDrivers } from '../services/redis.js';
+import { getNearbyDrivers,addLocation } from '../services/redis.js';
 import { clients } from '../services/websocket.js';
 import { redisClient } from '../services/redis.js';
 
 export const bookingRouter = express.Router();
+bookingRouter.post('/driver/location', async (req, res) => {
+    try {
+        const { driverId, longitude, latitude } = req.body;
+        
+        if (!driverId || !longitude || !latitude) {
+            return res.status(400).json({ message: 'Missing location data' });
+        }
 
+        await addLocation(driverId, { longitude, latitude });
+        
+        res.status(200).json({ message: 'Location updated successfully' });
+    } catch (error) {
+        res.status(500).json({ message: 'Error updating location', error: error.message });
+    }
+});
 bookingRouter.post('/create', async (req, res) => {
     try {
         const { riderId, pickupLocation, dropoffLocation, fare, paymentMethod } = req.body;
